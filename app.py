@@ -10,28 +10,31 @@ st.set_page_config(
 )
 
 # --- Custom CSS ---
-st.markdown("""
-<style>
-    .safety-badge {
-        display: inline-block;
-        padding: 4px 12px;
-        border-radius: 999px;
-        font-size: 0.85rem;
-        font-weight: 600;
-        background-color: #DCFCE7;
-        color: #166534;
-        margin-bottom: 10px;
-    }
-</style>
-""", unsafe_allow_html=True)
+st.markdown(
+    """
+    <style>
+        .safety-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            background-color: #DCFCE7;
+            color: #166534;
+            margin-bottom: 10px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 # --- Session State Initialization ---
 if "active_image" not in st.session_state:
     st.session_state.active_image = None
 if "messages" not in st.session_state:
-    st.session_state.messages = []  # Current photo conversation
+    st.session_state.messages = []
 if "history" not in st.session_state:
-    st.session_state.history = []   # Archived sessions
+    st.session_state.history = []
 if "prompt_text" not in st.session_state:
     st.session_state.prompt_text = ""
 
@@ -67,11 +70,14 @@ with st.sidebar:
     st.divider()
     if st.button("🗑️ Start New Topic / Clear Chat", use_container_width=True):
         if st.session_state.messages and st.session_state.active_image:
-            st.session_state.history.insert(0, {
-                "image": st.session_state.active_image,
-                "messages": st.session_state.messages.copy(),
-                "style": tutor_style,
-            })
+            st.session_state.history.insert(
+                0,
+                {
+                    "image": st.session_state.active_image,
+                    "messages": st.session_state.messages.copy(),
+                    "style": tutor_style,
+                },
+            )
         st.session_state.messages = []
         st.session_state.prompt_text = ""
         st.rerun()
@@ -85,22 +91,24 @@ SYSTEM_PROMPT = (
     "If the picture or question is not suitable for children, politely say you cannot help with it."
 )
 
-# --- Helper to Process Any Question (Initial or Follow-Up) ---
+
 def handle_question(user_question: str):
     if not st.session_state.active_image:
         st.warning("📸 Please upload or snap a photo first!")
         return
-    if not user_question.strip():
+    if not user_question or not user_question.strip():
         return
 
     with st.status("🛡️ Checking safety & thinking...", expanded=False) as status:
         safe, reason = is_safe(user_question)
         if not safe:
             status.update(label="🚫 Question Blocked", state="error")
-            st.error(f"I can't answer that question because **{reason}**. Try asking something else about your schoolwork!")
+            st.error(
+                f"I can't answer that question because **{reason}**. "
+                "Try asking something else about your schoolwork!"
+            )
             return
 
-        # Append user message tentatively
         st.session_state.messages.append({"role": "user", "content": user_question})
 
         answer, error = chat_with_image(
@@ -111,7 +119,6 @@ def handle_question(user_question: str):
         )
 
         if error:
-            # Roll back failed user turn
             st.session_state.messages.pop()
             status.update(label="⚠️ Something went wrong", state="error")
             st.error(error)
@@ -119,9 +126,12 @@ def handle_question(user_question: str):
             st.session_state.messages.append({"role": "assistant", "content": answer})
             status.update(label="🎉 Ready!", state="complete")
 
+
 # --- Header ---
 st.title("📸 SnapTutor AI")
-st.markdown("Snap a photo of your **homework, science experiment, or book**, and chat with your AI tutor!")
+st.markdown(
+    "Snap a photo of your **homework, science experiment, or book**, and chat with your AI tutor!"
+)
 
 # --- Main Two-Column Layout ---
 col_input, col_output = st.columns([1, 1.3], gap="large")
@@ -141,37 +151,48 @@ with col_input:
             "Upload PNG, JPG, or WEBP",
             type=["png", "jpg", "jpeg", "webp"],
         )
-        if uploaded_file:
+        if uploaded_file is not None:
             new_image_bytes = uploaded_file.getvalue()
     else:
         camera_photo = st.camera_input("Point your camera at your question")
-        if camera_photo:
+        if camera_photo is not None:
             new_image_bytes = camera_photo.getvalue()
 
-    # Detect if a brand-new photo was uploaded; archive previous conversation if so
     if new_image_bytes and new_image_bytes != st.session_state.active_image:
         if st.session_state.messages and st.session_state.active_image:
-            st.session_state.history.insert(0, {
-                "image": st.session_state.active_image,
-                "messages": st.session_state.messages.copy(),
-                "style": tutor_style,
-            })
+            st.session_state.history.insert(
+                0,
+                {
+                    "image": st.session_state.active_image,
+                    "messages": st.session_state.messages.copy(),
+                    "style": tutor_style,
+                },
+            )
         st.session_state.active_image = new_image_bytes
         st.session_state.messages = []
 
     if st.session_state.active_image:
-        st.image(st.session_state.active_image, caption="Active Study Photo", use_container_width=True)
+        st.image(
+            st.session_state.active_image,
+            caption="Active Study Photo",
+            use_container_width=True,
+        )
 
-    # Show starter prompts only before the first question is asked
     if not st.session_state.messages:
         st.subheader("2️⃣ Start With a Question")
         chip_cols = st.columns(3)
         if chip_cols[0].button("🪜 Explain step-by-step", use_container_width=True):
-            st.session_state.prompt_text = "Can you explain what is happening here step-by-step?"
+            st.session_state.prompt_text = (
+                "Can you explain what is happening here step-by-step?"
+            )
         if chip_cols[1].button("🔍 Check my work", use_container_width=True):
-            st.session_state.prompt_text = "Can you check my work in this photo and point out any mistakes gently?"
+            st.session_state.prompt_text = (
+                "Can you check my work in this photo and point out any mistakes gently?"
+            )
         if chip_cols[2].button("💡 Give me a hint", use_container_width=True):
-            st.session_state.prompt_text = "Don't give me the final answer yet—just give me a helpful hint to get started!"
+            st.session_state.prompt_text = (
+                "Don't give me the final answer yet—just give me a helpful hint to get started!"
+            )
 
         first_question = st.text_area(
             "Your question:",
@@ -187,32 +208,38 @@ with col_output:
     st.subheader("💬 Tutor Chat")
 
     if not st.session_state.messages:
-        st.info("👈 Upload a picture on the left and ask your first question to start chatting!")
+        st.info(
+            "👈 Upload a picture on the left and ask your first question to start chatting!"
+        )
     else:
-        st.markdown('<div class="safety-badge">🛡️ Kid-Safe Conversation Active</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div class="safety-badge">🛡️ Kid-Safe Conversation Active</div>',
+            unsafe_allow_html=True,
+        )
 
-        # Render full conversation thread
-        chat_container = st.container(height=460)
+        chat_container = st.container(height=480)
         with chat_container:
             for msg in st.session_state.messages:
                 avatar = "🧑‍🎓" if msg["role"] == "user" else "🦉"
                 with st.chat_message(msg["role"], avatar=avatar):
                     st.markdown(msg["content"])
 
-        # One-click follow-up chips
         st.caption("Quick follow-ups:")
         f_cols = st.columns(3)
         if f_cols[0].button("🧸 Explain it simpler", use_container_width=True):
-            handle_question("Can you explain that again in simpler words with an everyday example?")
+            handle_question(
+                "Can you explain that again in simpler words with an everyday example?"
+            )
             st.rerun()
         if f_cols[1].button("🎯 Quiz me on this!", use_container_width=True):
-            handle_question("Give me 1 short practice question like this so I can test myself. Wait for my answer!")
+            handle_question(
+                "Give me 1 short practice question like this so I can test myself. Wait for my answer!"
+            )
             st.rerun()
         if f_cols[2].button("❓ Why does that work?", use_container_width=True):
             handle_question("Why does that rule or method work here?")
             st.rerun()
 
-        # Continuous follow-up chat box
         follow_up = st.chat_input("Ask a follow-up question about this photo...")
         if follow_up:
             handle_question(follow_up)
@@ -229,7 +256,11 @@ if st.session_state.history:
             with h_col1:
                 st.image(session["image"], use_container_width=True)
             with h_col2:
-                st.caption(f"Mode: {session['style']} • {len(session['messages']) // 2} Q&As")
+                st.caption(
+                    f"Mode: {session['style']} • {len(session['messages']) // 2} Q&As"
+                )
                 for m in session["messages"]:
-                    speaker = "**Student:**" if m["role"] == "user" else "**🦉 SnapTutor:**"
+                    speaker = (
+                        "**Student:**" if m["role"] == "user" else "**🦉 SnapTutor:**"
+                    )
                     st.markdown(f"{speaker} {m['content']}")
