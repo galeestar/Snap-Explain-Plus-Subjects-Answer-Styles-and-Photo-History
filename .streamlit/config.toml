@@ -1,0 +1,18 @@
+[theme]
+# Friendly, high-contrast Indigo & Slate palette
+primaryColor = "#4F46E5"
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#EEF2FF"
+textColor = "#1E293B"
+font = "sans serif"
+
+[server]
+# Cap photo uploads at 10 MB (plenty for phone camera photos)
+maxUploadSize = 10
+headless = true
+enableCORS = false
+enableXsrfProtection = true
+
+[browser]
+# Disable Streamlit usage stats collection
+gatherUsageStats = false
